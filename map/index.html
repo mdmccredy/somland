@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Somland Map</title>
+<meta name="claude:search" content="Interactive map of a fictional North Sea country traced from a hand-drawn map and set into real Europe. Pan and zoom from the country out to the whole continent, with a scale bar and light and dark modes. Apple Maps style base map.">
+<meta name="theme-color" content="#a8d2f2">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="stage"><svg id="map" role="img" aria-label="Map of Somland"></svg></div>
+<div class="card" id="title"><b id="tName"></b><span id="tSub"></span></div>
+<div class="card stack" id="ctl">
+  <button type="button" id="zin" aria-label="Zoom in" title="Zoom in">+</button>
+  <button type="button" id="zout" aria-label="Zoom out" title="Zoom out">−</button>
+  <button type="button" id="home" aria-label="Show all of Somland" title="Show all of Somland">⌂</button>
+</div>
+<div class="card stack" id="opt">
+  <button type="button" id="theme" aria-label="Light or dark" title="Light or dark"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 2a8 8 0 0 1 0 16z" fill="currentColor"/></svg></button>
+  <button type="button" id="lang" aria-label="Language" title="Somlandic is not available yet" aria-disabled="true">EN</button>
+</div>
+<div id="scale" aria-live="polite"><div class="bar" id="sb"></div><span id="sk"></span></div>
+<div id="tip" role="status" hidden></div>
+<script src="config.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+<script src="places.js"></script>
+<script src="labels.js"></script>
+</body>
+</html>

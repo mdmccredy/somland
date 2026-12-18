@@ -1,0 +1,30 @@
+{
+  "projection": {
+    "type": "local equirectangular",
+    "lat0": 54.4,
+    "lon0": 6.0,
+    "units_per_km": 7.5
+  },
+  "drawing": {
+    "anchor_px": [
+      1360,
+      1790
+    ],
+    "anchor_lonlat": [
+      7.1,
+      53.32
+    ],
+    "km_per_px": 0.165
+  },
+  "land_area_km2": 33529,
+  "bbox_lonlat": [
+    4.1489304432877825,
+    53.18067193675889,
+    7.507395279615146,
+    55.857549407114625
+  ],
+  "overlap_with_real_countries_km2": {
+    "Germany": 49,
+    "Netherlands": 1536
+  }
+}
