@@ -49,10 +49,26 @@
     s = clampS(Math.min(W / b[2], H / b[3]));
     cx = b[0] + b[2] / 2; cy = b[1] + b[3] / 2; commit();
   }
-  function zoomAt(f, px, py) {
+  function zoomAt(f, px, py, animate) {
     const ns = clampS(s * f); if (ns === s) return;
     const mx = cx + (px - W / 2) / s, my = cy + (py - H / 2) / s;
-    s = ns; cx = mx - (px - W / 2) / s; cy = my - (py - H / 2) / s; commit();
+    const tx = mx - (px - W / 2) / ns, ty = my - (py - H / 2) / ns;
+    if (animate) return glide(ns, tx, ty);
+    s = ns; cx = tx; cy = ty; commit();
+  }
+  // eased glide for buttons, keys and double-click (instant under reduced motion)
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  let anim = 0;
+  function glide(ns, tx, ty, ms = 260) {
+    cancelAnimationFrame(anim);
+    if (still.matches) { s = ns; cx = tx; cy = ty; return commit(); }
+    const s0 = s, x0 = cx, y0 = cy, t0 = performance.now();
+    const step = now => {
+      const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+      s = s0 * Math.pow(ns / s0, e); cx = x0 + (tx - x0) * e; cy = y0 + (ty - y0) * e; commit();
+      if (k < 1) anim = requestAnimationFrame(step);
+    };
+    anim = requestAnimationFrame(step);
   }
 
   // ---- pan (CSS transform while moving, commit on release) and pinch ----
@@ -83,6 +99,7 @@
     g0 = null; commit();
   }
   stage.addEventListener("pointerdown", e => {
+    cancelAnimationFrame(anim);
     stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (g0) endGesture(); startGesture(); stage.classList.add("drag");
   });
@@ -101,18 +118,18 @@
     const k = e.ctrlKey ? 0.01 : 0.0022;
     zoomAt(Math.exp(-e.deltaY * k), e.clientX, e.clientY);
   }, { passive: false });
-  stage.addEventListener("dblclick", e => zoomAt(e.shiftKey ? 0.5 : 2, e.clientX, e.clientY));
+  stage.addEventListener("dblclick", e => zoomAt(e.shiftKey ? 0.5 : 2, e.clientX, e.clientY, true));
 
   // ---- controls ----
   const btn = id => document.getElementById(id);
-  btn("zin").onclick = () => zoomAt(2, W / 2, H / 2);
-  btn("zout").onclick = () => zoomAt(0.5, W / 2, H / 2);
-  btn("home").onclick = () => fit(D.home);
+  btn("zin").onclick = () => zoomAt(2, W / 2, H / 2, true);
+  btn("zout").onclick = () => zoomAt(0.5, W / 2, H / 2, true);
+  btn("home").onclick = () => { const b = D.home; glide(clampS(Math.min(W / b[2], H / b[3])), b[0] + b[2] / 2, b[1] + b[3] / 2, 420); };
   addEventListener("keydown", e => {
     if (e.target.closest && e.target.closest("input,textarea")) return;
     const step = 80;
-    if (e.key === "+" || e.key === "=") zoomAt(1.5, W / 2, H / 2);
-    else if (e.key === "-") zoomAt(1 / 1.5, W / 2, H / 2);
+    if (e.key === "+" || e.key === "=") zoomAt(1.5, W / 2, H / 2, true);
+    else if (e.key === "-") zoomAt(1 / 1.5, W / 2, H / 2, true);
     else if (e.key === "ArrowLeft") { cx -= step / s; commit(); }
     else if (e.key === "ArrowRight") { cx += step / s; commit(); }
     else if (e.key === "ArrowUp") { cy -= step / s; commit(); }
