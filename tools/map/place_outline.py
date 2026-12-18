@@ -23,8 +23,8 @@ UNITS_PER_KM = 7.5
 
 # Placement anchors (drawing px -> lon/lat) and drawing scale.
 ANCHOR_PX = (1360, 1790)          # where the Jonsvin border meets the German neck
-ANCHOR_LL = (7.10, 53.32)         # NL/DE border at the Dollart (Ems estuary)
-KM_PER_PX = 0.165                 # Malkur lands on north Texel; top at ~55.6N
+ANCHOR_LL = (7.25, 53.57)         # moved north 12/18/2026: south coast faces NL across a narrow channel, neck touches the East Frisian tip
+KM_PER_PX = 0.165                 # drawing scale
 
 
 def ll_to_km(lon, lat):

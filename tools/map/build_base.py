@@ -97,6 +97,10 @@ def main():
         g = ll_geom_to_km(shape(f["geometry"])).buffer(0)
         before = g.area
         g = g.difference(cut)
+        # drop slivers the cut leaves behind (pieces < 3 km2 touching Somland)
+        near_cut = cut.buffer(0.3)
+        parts = [q for q in getattr(g, "geoms", [g]) if not (q.area < 3 and q.intersects(near_cut))]
+        g = unary_union(parts) if parts else g.difference(g)
         lost = before - g.area
         if lost > 0.5:
             cut_area[name] = round(lost)
