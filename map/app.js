@@ -72,7 +72,8 @@
   }
 
   // ---- pan (CSS transform while moving, commit on release) and pinch ----
-  const pts = new Map(); let g0 = null;
+  const pts = new Map(); let g0 = null, down = null;
+  const taps = [];
   function gestureState() {
     const a = [...pts.values()];
     const mx = a.reduce((t, p) => t + p.x, 0) / a.length, my = a.reduce((t, p) => t + p.y, 0) / a.length;
@@ -101,6 +102,7 @@
   stage.addEventListener("pointerdown", e => {
     cancelAnimationFrame(anim);
     stage.setPointerCapture(e.pointerId); pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    down = pts.size === 1 ? { x: e.clientX, y: e.clientY, t: performance.now() } : null;
     if (g0) endGesture(); startGesture(); stage.classList.add("drag");
   });
   stage.addEventListener("pointermove", e => {
@@ -109,7 +111,11 @@
   });
   const up = e => {
     if (!pts.has(e.pointerId)) return;
-    pts.delete(e.pointerId); endGesture();
+    pts.delete(e.pointerId);
+    const tap = down && !pts.size && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6 && performance.now() - down.t < 500;
+    endGesture();
+    if (tap) { const x = e.clientX, y = e.clientY; taps.forEach(f => f(x, y, cx + (x - W / 2) / s, cy + (y - H / 2) / s)); }
+    down = null;
     if (pts.size) startGesture(); else stage.classList.remove("drag");
   };
   stage.addEventListener("pointerup", up); stage.addEventListener("pointercancel", up);
@@ -178,8 +184,13 @@
   document.title = `${C.country} Map`;
   svg.setAttribute("aria-label", T.map);
 
-  window.MAP = { toMap, toLatLon, svg, layers: { labels: gLab }, el,
-    onView: f => { listeners.push(f); f({ cx, cy, s, W, H }); }, fit, zoomAt };
+  const gPlaces = el("g", { id: "L-places" }, svg);
+  // fly to a map point; kmWide = width of the view on arrival
+  function flyTo(x, y, kmWide) { glide(clampS(W / (kmWide * U)), x, y, 480); }
+  const toScreen = (x, y) => [(x - cx) * s + W / 2, (y - cy) * s + H / 2];
+  window.MAP = { toMap, toLatLon, svg, layers: { labels: gLab, places: gPlaces }, el, flyTo, toScreen, tip,
+    view: () => ({ cx, cy, s, W, H }),
+    onView: f => { listeners.push(f); f({ cx, cy, s, W, H }); }, onTap: f => taps.push(f), fit, zoomAt };
   applyTheme();
   const deep = location.hash.match(/view=([-\d.]+),([-\d.]+),([\d.]+)/);
   if (deep) { const [la, lo] = [+deep[1], +deep[2]]; [cx, cy] = toMap(la, lo); s = clampS(W / (+deep[3] * U)); commit(); }

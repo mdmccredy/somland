@@ -33,10 +33,6 @@ window.CFG = {
     { n: "Poland", lon: 19.2, lat: 52.1, rank: 1 },
     { n: "France", lon: 2.4, lat: 47.6, rank: 1 }
   ],
-  waterLabels: [
-    { n: "North Sea", lon: 2.4, lat: 56.4, rank: 0 },
-    { n: "Baltic Sea", lon: 18.5, lat: 56.3, rank: 1 }
-  ],
   ui: {
     en: {
       zoomIn: "Zoom in", zoomOut: "Zoom out", home: "Show all of Somland",

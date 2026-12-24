@@ -11,7 +11,7 @@ import math
 import sys
 from pathlib import Path
 
-from shapely.geometry import Polygon, MultiPolygon, shape, box
+from shapely.geometry import Polygon, MultiPolygon, Point, shape, box
 from shapely.ops import unary_union
 import shapely
 import numpy as np
@@ -63,7 +63,7 @@ def equal_area_km2(g_ll):
 # narrow river (the Jonsvin). West of that it stays as drawn. The neck to Germany
 # is widened and rounded so it blends into East Frisia instead of touching at a point.
 MATCH_LON = (5.90, 7.30)      # turn-down point .. past the Ems
-RIVER_KM = 2.0                # Jonsvin width along the matched stretch
+RIVER_KM = (3.0, 6.5)         # Jonsvin width: at the Ems .. at the west end (opens like an inlet)
 TAPER_TO = (5.55, 53.64)      # where the matched coast rejoins the drawn coast
 EAST_TOP = (7.30, 53.60)      # fill stays below Somland's southeast coast
 NECK_BOX = (7.02, 53.40, 7.45, 53.95)
@@ -81,6 +81,22 @@ def real_mainlands():
     return {k: max(v.geoms, key=lambda g: g.area) for k, v in real.items()}
 
 
+def jonsvin_keepoff(nl_main):
+    """Dutch mainland grown by the Jonsvin's width, widening from east to west."""
+    w, e = MATCH_LON
+    r_e, r_w = RIVER_KM
+    bands = []
+    steps = 14
+    for i in range(steps):
+        lo = w - 0.4 + (e + 0.3 - (w - 0.4)) * i / steps
+        hi = w - 0.4 + (e + 0.3 - (w - 0.4)) * (i + 1) / steps
+        t = min(1, max(0, ((lo + hi) / 2 - w) / (e - w)))
+        r = r_w + (r_e - r_w) * t
+        band = ll_geom_to_km(box(lo, 52.0, hi, 54.5))
+        bands.append(nl_main.buffer(r).intersection(band.buffer(2.0)))
+    return unary_union(bands)
+
+
 def match_south_coast(som):
     mains = real_mainlands()
     nl_main, de_main = mains["Netherlands"], mains["Germany"]
@@ -88,14 +104,15 @@ def match_south_coast(som):
     zone = ll_geom_to_km(Polygon([(w + 0.05, 52.9), (e, 52.9), EAST_TOP, (6.95, 53.85),
                                   (TAPER_TO[0] - 0.1, 53.9), (TAPER_TO[0] - 0.1, TAPER_TO[1]),
                                   TAPER_TO, (w + 0.05, 53.38)]))
-    fill = zone.difference(unary_union([nl_main.buffer(RIVER_KM), de_main]))
+    river = jonsvin_keepoff(nl_main)
+    fill = zone.difference(unary_union([river, de_main]))
     parts = [g for g in getattr(fill, "geoms", [fill]) if g.intersects(som.buffer(0.5))]
     som = unary_union([som, *parts]).buffer(0)
     # neck: round the junction with East Frisia (morphological closing, local)
     win = ll_geom_to_km(box(*NECK_BOX))
     both = unary_union([som, de_main]).intersection(win)
     closed = both.buffer(NECK_ROUND_KM).buffer(-NECK_ROUND_KM).intersection(win.buffer(-0.5))
-    added = closed.difference(de_main).difference(nl_main.buffer(RIVER_KM))
+    added = closed.difference(de_main).difference(river)
     som = unary_union([som, added]).buffer(0)
     # fill small enclosed water left between old and new coast
     out = []
@@ -134,6 +151,34 @@ def smooth(g):
         holes = [chaikin(list(i.coords), SMOOTH_ITER) for i in p.interiors if Polygon(i).area > HOLE_MAX_KM2]
         out.append(Polygon(ext, holes).buffer(0))
     return unary_union(out)
+
+
+COUNTRY_POP = 19400000   # World Bible, 12/23/2026
+
+
+def build_places(som_km):
+    """Canon places from src/places.json, placed through the same transform as the
+    outline. A dot that lands in water (the drawing's dots sit on pen lines) is
+    snapped to the nearest land."""
+    from shapely.ops import nearest_points
+    src = json.loads((ROOT / "src/places.json").read_text())
+    out = []
+    for p in src["places"]:
+        x, y = P.px_to_km(*p["px"])
+        pt = Point(x, y)
+        snapped = False
+        if not som_km.contains(pt):
+            q = nearest_points(som_km.buffer(-0.3), pt)[0]
+            pt, snapped = q, True
+        lon, lat = P.km_to_ll(pt.x, pt.y)
+        out.append({"n": p["n"], "type": p["type"], "pop": p["pop"], "prov": p["prov"],
+                    "alt": p.get("alt", []), "lat": round(lat, 5), "lon": round(lon, 5),
+                    "x": round(pt.x * U, 1), "y": round(-pt.y * U, 1), "snapped": snapped})
+    water = []
+    for w in src["water"]:
+        x, y = P.ll_to_km(w["lon"], w["lat"])
+        water.append({**w, "x": round(x * U, 1), "y": round(-y * U, 1)})
+    return {"places": out, "water": water, "provinces": src["provinces"]}
 
 
 def to_path(g, nd=1):
@@ -197,6 +242,7 @@ def main():
     som_u = km_geom_to_units(som_km)
     mb = km_geom_to_units(som_km).bounds  # home view = all of Somland, islands included
     pad = 12 * U
+    places = build_places(som_km)
     data = {
         "meta": {"stage": 1, "built": "12/18/2026"},
         "somland": to_path(som_u),
@@ -205,6 +251,8 @@ def main():
         "stats": {"land_km2": round(area_ll), "mainland_km2": round(area_main),
                   "islands_km2": round(area_ll - area_main), "islands": len(islands)},
         "cut_from_neighbors_km2": cut_area,
+        "places": places["places"], "water": places["water"], "provinces": places["provinces"],
+        "country": {"pop": COUNTRY_POP, "km2": round(area_ll)},
     }
     out = ROOT / "map" / "data.js"
     out.parent.mkdir(exist_ok=True)

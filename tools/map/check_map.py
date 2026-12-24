@@ -39,6 +39,7 @@ def main():
         "city": f"#view={lat_h:.4f},{lon_h:.4f},14",
         "neck": f"#view={lat_s:.4f},{lon_s:.4f},40",
         "continent": "#view=54.5,8,2600",
+        "place": "#place=Mayerbvin",
     }
     errors = []
     with sync_playwright() as p:
@@ -59,6 +60,21 @@ def main():
                     pg.reload()
                     pg.wait_for_timeout(250)
                     pg.screenshot(path=str(OUT / f"{dev}_{theme}_{name}.png"))
+                if theme == "light":
+                    # search: typos and missing accents must still find places
+                    pg.goto("http://127.0.0.1:8765/index.html"); pg.reload(); pg.wait_for_timeout(200)
+                    for q, want in [("malkur", "Malkür"), ("mayerbrin", "Mayerbvin"), ("jons", "Jonsvin"), ("helnstrein", "Halnstrein"), ("north", "North Sea")]:
+                        pg.fill("#q", q); pg.wait_for_timeout(60)
+                        first = pg.locator("#results li").first.inner_text().split("\n")[0]
+                        if first != want:
+                            errors.append(f"search {q!r} -> {first!r}, wanted {want!r}")
+                    pg.fill("#q", "kvinst"); pg.wait_for_timeout(60)
+                    pg.screenshot(path=str(OUT / f"{dev}_{theme}_search.png"))
+                    pg.keyboard.press("Enter"); pg.wait_for_timeout(700)
+                    if pg.locator("#pcard").is_hidden():
+                        errors.append("search Enter did not open a place card")
+                    pg.click("#lbtn"); pg.wait_for_timeout(100)
+                    pg.screenshot(path=str(OUT / f"{dev}_{theme}_layers.png"))
                 # sideways scroll check on phone
                 if dev == "iphone":
                     sw = pg.evaluate("document.documentElement.scrollWidth")

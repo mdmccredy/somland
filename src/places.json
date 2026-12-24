@@ -1,0 +1,29 @@
+{
+  "_about": "Canon cities and towns. px = dot position on Max's hand-drawn map (src/hand_map.png). Populations from the World Bible / Stats doc; null = not set yet. Province names are placeholders until canon.",
+  "places": [
+    {"n": "Mayerbvin", "type": "capital", "px": [1001, 646], "pop": 2100000, "prov": 1},
+    {"n": "Nalmerein", "type": "city", "px": [816, 1079], "pop": 780000, "prov": 5},
+    {"n": "Halnstrein", "type": "city", "px": [1023, 884], "pop": 540000, "prov": 5},
+    {"n": "Heinlein", "type": "city", "px": [526, 1457], "pop": 410000, "prov": 6},
+    {"n": "Solbirg", "type": "city", "px": [1252, 1318], "pop": 350000, "prov": 7},
+    {"n": "Golbirg", "type": "city", "px": [1157, 335], "pop": null, "prov": 2},
+    {"n": "Kvinstulen", "type": "city", "px": [1021, 1042], "pop": null, "prov": 5},
+    {"n": "Maiuld", "type": "city", "px": [548, 1128], "pop": null, "prov": 4},
+    {"n": "Contein", "type": "city", "px": [1136, 1586], "pop": null, "prov": 7},
+    {"n": "Mirenbirg", "type": "city", "px": [824, 1807], "pop": null, "prov": 8},
+    {"n": "Malk\u00fcr", "type": "city", "px": [454, 1819], "pop": null, "prov": 8, "alt": ["Malkur", "Malcur"]},
+    {"n": "Kolgrin", "type": "town", "px": [393, 813], "pop": null, "prov": 3}
+  ],
+  "provinces": {
+    "1": "Capital province (unnamed)", "2": "North province (unnamed)", "3": "Island province (unnamed)",
+    "4": "West lobe province (unnamed)", "5": "Sound province (unnamed)", "6": "West coast province (unnamed)",
+    "7": "Southeast province (unnamed)", "8": "South province (unnamed)"
+  },
+  "water": [
+    {"n": "North Sea", "lon": 2.4, "lat": 56.4, "kind": "sea"},
+    {"n": "Wadden Sea", "lon": 5.15, "lat": 53.27, "kind": "sea", "real": true},
+    {"n": "German Bight", "lon": 7.95, "lat": 54.25, "kind": "sea", "real": true},
+    {"n": "Jonsvin", "lon": 6.35, "lat": 53.475, "kind": "river"},
+    {"n": "Ems", "lon": 7.07, "lat": 53.33, "kind": "river", "real": true}
+  ]
+}
