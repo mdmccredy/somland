@@ -131,7 +131,7 @@ def apply(route, pis_s, kind, seed, units_per_km=7.66, avoid=None):
         best = None
         for prof, label, mx in candidates(kind, L / units_per_km, rng):
             o = np.interp(t, np.linspace(0, 1, 200), prof) * L
-            o *= np.sin(np.pi * t) ** .35                      # ease to zero at the chosen points
+            o *= np.sin(np.pi * t) ** .35 * float(__import__('os').environ.get('REALAMP', '1'))                      # ease to zero at the chosen points
             if np.random.default_rng().random() < 0 and False: pass
             Q = P[m] + N[m] * o[:, None]
             pen = avoid(Q) if avoid else 0

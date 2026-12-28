@@ -18,7 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from somgeo import *
 from build_roads import catmull, airport_geom
 import roads_def as RD
-import realshape
+import realshape, os
+STYLE = os.environ.get('ROADSTYLE', 'flow')   # Max chose smooth flowing lines (12/28/2026)
 
 OUT = ROOT / "src" / "roads"
 U = 7.66
@@ -255,8 +256,14 @@ def build():
                 p = head + fillet_polyline([amw[-1]] + pis, m["R"])[1:]
             else:
                 p = fillet_polyline(([start] if start else []) + pis + ([end] if end else []), m["R"])
+            if STYLE.startswith("flow"):
+                keys0 = ([start] if start else []) + pis + ([end] if end else [])
+                if m.get("airport"):
+                    p = head + catmull([amw[-1]] + pis, per=2)[1:]
+                else:
+                    p = catmull(keys0, per=2)
         src = []
-        if not m.get("ring"):
+        if not m.get("ring") and STYLE != "flow":
             keys = ([amw[-1]] if m.get("airport") else ([start] if start else [])) + pis + ([end] if end else [])
             p, src = realize(p, keys, "A", sum(map(ord, m["id"])) * 7, land)
         roads.append(dict(id=m["id"], cls="A", name=m["name"], p=p, ring=bool(m.get("ring")), like=src))
