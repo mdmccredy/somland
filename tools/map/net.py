@@ -46,29 +46,23 @@ MOTORWAYS = [
          pts=[(15066, 21962), (15160, 21946), (15290, 21948), (15420, 21958), (15500, 21958), (15600, 21940),
               (15712, 21905), (15800, 21858), (15876, 21800), (15926, 21760)]),
     dict(id="A32", name="Nalmerein – Kvinstulen – Solbirg",
-         pts=[(15566, 21110), (15610, 21122), (15680, 21118), (15766, 21110), (15840, 21160), (15910, 21240),
+         pts=[(15562, 21100), (15610, 21118), (15680, 21118), (15766, 21110), (15840, 21160), (15910, 21240),
               (15960, 21300), (15995, 21330)]),
     dict(id="A41", name="Maiuld spur",
          pts=[(15262, 21398), (15222, 21388), (15172, 21340), (15150, 21262), (15158, 21180)]),
 ]
-A4_TAIL = [(15598, 20700), (15588, 20820), (15576, 20940), (15560, 21030), (15566, 21110), (15538, 21190),
-           (15470, 21240), (15400, 21270), (15334, 21318), (15250, 21412), (15184, 21510), (15158, 21600), (15134, 21720),
+A4_TAIL = [(15598, 20700), (15588, 20820), (15576, 20940), (15570, 21040), (15556, 21130), (15520, 21205),
+           (15460, 21262), (15400, 21292), (15334, 21318), (15250, 21412), (15184, 21510), (15158, 21600), (15134, 21720),
            (15106, 21850), (15078, 21950), (15050, 21998)]
 
 # Riksveg main roads, centre to centre. Numbers are given later by zone.
 RIKSVEG = [
-    ("Mayerbvin – Golbirg old road", ["Mayerbvin", (15700, 20440), (15770, 20320), (15840, 20230), "Golbirg"]),
+    # Only roads that fill gaps between motorways; none run beside a motorway.
     ("Mayerbvin – east coast", ["Mayerbvin", (15860, 20548), (16020, 20510), (16150, 20470)]),
-    ("Mayerbvin – Halnstrein", ["Mayerbvin", (15700, 20660), (15712, 20760), "Halnstrein"]),
     ("Mayerbvin – airport – west coast ferry", ["Mayerbvin", (15620, 20556), (15540, 20530), (15460, 20515), (15386, 20508)]),
-    ("Halnstrein – Kvinstulen", ["Halnstrein", (15700, 20864), (15682, 20884), (15681, 20898), (15703, 20922), (15718, 20970), "Kvinstulen"]),
-    ("Nalmerein – Kvinstulen", ["Nalmerein", (15560, 21070), (15640, 21100), (15700, 21075), "Kvinstulen"]),
-    ("Kvinstulen – Contein", ["Kvinstulen", (15800, 21200), (15830, 21380), (15850, 21560), "Contein"]),
     ("Nalmerein – Mirenbirg", ["Nalmerein", (15490, 21280), (15470, 21500), (15475, 21760), "Mirenbirg"]),
     ("Heinlein – Mirenbirg", ["Heinlein", (15250, 21680), (15380, 21820), "Mirenbirg"]),
-    ("Maiuld – Heinlein – Malkür coast road", ["Maiuld", (15142, 21300), (15140, 21450), "Heinlein", (15112, 21720), (15082, 21880), "Malkür"]),
     ("Maiuld – west lobe", ["Maiuld", (15060, 21130), (14960, 21085), (14860, 21075)]),
-    ("Solbirg – Contein", ["Solbirg", (16012, 21530), (15962, 21650), "Contein"]),
 ]
 
 # Rough sizes for the built-up areas (km radius). Canon populations where we have them;
