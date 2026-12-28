@@ -57,23 +57,18 @@ A4_TAIL = [(15598, 20700), (15588, 20820), (15576, 20940), (15560, 21030), (1556
 
 # Riksveg main roads, centre to centre. Numbers are given later by zone.
 RIKSVEG = [
-    ("Mayerbvin – northwest coast – Golbirg", ["Mayerbvin", (15650, 20470), (15618, 20380), (15648, 20282), (15750, 20214), "Golbirg"]),
-    ("Golbirg – northeast coast – Mayerbvin", ["Golbirg", (16040, 20236), (16150, 20330), (16160, 20450), (16040, 20520), (15880, 20548), "Mayerbvin"]),
+    ("Mayerbvin – Golbirg old road", ["Mayerbvin", (15700, 20440), (15770, 20320), (15840, 20230), "Golbirg"]),
+    ("Mayerbvin – east coast", ["Mayerbvin", (15860, 20548), (16020, 20510), (16150, 20470)]),
     ("Mayerbvin – Halnstrein", ["Mayerbvin", (15700, 20660), (15712, 20760), "Halnstrein"]),
-    ("Mayerbvin – Nalmerein old road", ["Mayerbvin", (15660, 20660), (15628, 20780), (15612, 20900), (15580, 21000), "Nalmerein"]),
     ("Mayerbvin – airport – west coast ferry", ["Mayerbvin", (15620, 20556), (15540, 20530), (15460, 20515), (15386, 20508)]),
     ("Halnstrein – Kvinstulen", ["Halnstrein", (15700, 20864), (15682, 20884), (15681, 20898), (15703, 20922), (15718, 20970), "Kvinstulen"]),
     ("Nalmerein – Kvinstulen", ["Nalmerein", (15560, 21070), (15640, 21100), (15700, 21075), "Kvinstulen"]),
-    ("Kvinstulen – fjord shore – Solbirg", ["Kvinstulen", (15830, 20990), (15930, 20930), (16040, 20900), (16130, 20990), (16150, 21130), (16090, 21280), "Solbirg"]),
     ("Kvinstulen – Contein", ["Kvinstulen", (15800, 21200), (15830, 21380), (15850, 21560), "Contein"]),
-    ("Nalmerein – Mirenbirg", ["Nalmerein", (15490, 21280), (15460, 21500), (15470, 21760), "Mirenbirg"]),
-    ("Heinlein – Mirenbirg", ["Heinlein", (15250, 21660), (15380, 21800), (15450, 21920), "Mirenbirg"]),
+    ("Nalmerein – Mirenbirg", ["Nalmerein", (15490, 21280), (15470, 21500), (15475, 21760), "Mirenbirg"]),
+    ("Heinlein – Mirenbirg", ["Heinlein", (15250, 21680), (15380, 21820), "Mirenbirg"]),
     ("Maiuld – Heinlein – Malkür coast road", ["Maiuld", (15142, 21300), (15140, 21450), "Heinlein", (15112, 21720), (15082, 21880), "Malkür"]),
     ("Maiuld – west lobe", ["Maiuld", (15060, 21130), (14960, 21085), (14860, 21075)]),
-    ("Solbirg – Contein coast road", ["Solbirg", (16012, 21530), (15962, 21650), "Contein"]),
-    ("Contein – Germany old road", ["Contein", (15960, 21860), (16010, 21990), (16052, 22075)]),
-    ("Mirenbirg – Malkür coast road", ["Mirenbirg", (15380, 21975), (15230, 21966), (15110, 21972), "Malkür"]),
-    ("Mirenbirg – Contein", ["Mirenbirg", (15620, 21980), (15760, 21920), "Contein"]),
+    ("Solbirg – Contein", ["Solbirg", (16012, 21530), (15962, 21650), "Contein"]),
 ]
 
 # Rough sizes for the built-up areas (km radius). Canon populations where we have them;
@@ -86,21 +81,31 @@ KM = lambda v: v * U
 
 
 # ---------------------------------------------------------------- helpers
-def meander(pts, amp, wl, seed, taper=10.0):
-    """Gentle sideways wobble (amp units, wavelength wl units), zero at both ends."""
+def chaikin(P, n=2):
+    P = np.asarray(P, float)
+    for _ in range(n):
+        if len(P) < 3: break
+        Q = np.empty((2 * (len(P) - 1), 2))
+        Q[0::2] = .75 * P[:-1] + .25 * P[1:]; Q[1::2] = .25 * P[:-1] + .75 * P[1:]
+        P = np.vstack([P[0], Q, P[-1]])
+    return P
+
+
+def meander(pts, amp, wl, seed, taper=10.0, smooth=2):
+    """One gentle, long sideways bend (amp units, wavelength wl units), zero at both ends.
+    No short wiggles: real roads bend smoothly."""
     P = np.array(pts, float)
     if len(P) < 3 or amp <= 0: return [tuple(p) for p in P]
     d = np.r_[0, np.cumsum(np.hypot(*np.diff(P, axis=0).T))]
     L = d[-1]
     r = np.random.default_rng(seed)
-    ph = r.uniform(0, 6.28, 3)
-    off = amp * (np.sin(2 * np.pi * d / wl + ph[0]) * .6 + np.sin(2 * np.pi * d / (wl * .43) + ph[1]) * .3
-                 + np.sin(2 * np.pi * d / (wl * .21) + ph[2]) * .1)
-    tap = np.clip(np.minimum(d, L - d) / taper, 0, 1)
-    off *= tap
+    ph = r.uniform(0, 6.28, 2)
+    wl = max(wl, L * 1.2)   # at most about one bend per road
+    off = amp * (np.sin(2 * np.pi * d / wl + ph[0]) * .8 + np.sin(2 * np.pi * d / (wl * .5) + ph[1]) * .2)
+    off *= np.clip(np.minimum(d, L - d) / taper, 0, 1)
     T = np.gradient(P, axis=0); T /= np.maximum(np.hypot(*T.T), 1e-9)[:, None]
     N = np.c_[-T[:, 1], T[:, 0]]
-    return [tuple(p) for p in P + N * off[:, None]]
+    return [tuple(p) for p in chaikin(P + N * off[:, None], smooth)]
 
 
 def resolve(M, pts):
@@ -146,22 +151,22 @@ def build():
         if m["pts"] == "airport":
             head = [(15664, 20566), (15650, 20578)] + amw
             p = head + catmull([amw[-1]] + A4_TAIL)[1:]
-            p = meander(catmull(p[::3] + [p[-1]], per=4), 1.6, 70, 100 + i, taper=25)
+            p = meander(catmull(p[::3] + [p[-1]], per=4), 1.0, 120, 100 + i, taper=25)
         else:
             p = catmull(m["pts"], closed=m.get("ring", False), per=4)
-            if not m.get("ring"): p = meander(p, 1.6, 70, 100 + i, taper=20)
+            if not m.get("ring"): p = meander(p, 1.0, 120, 100 + i, taper=20)
         roads.append(dict(id=m["id"], cls="A", name=m["name"], p=p, ring=bool(m.get("ring"))))
 
     # riksveg, numbered by zone then by distance from Mayerbvin
     rk = []
     for i, (name, pts) in enumerate(RIKSVEG):
         p = catmull(resolve(M, pts), per=3)
-        q = np.array(p); pm = np.array(meander(p, 2.4, 26, 300 + i, taper=6))
+        q = np.array(p); pm = np.array(meander(p, 2.0, 70, 300 + i, taper=8, smooth=0))
         w = np.ones(len(q))
         for tn, tr in TOWN_R.items():
             tc = np.array(M["towns"][tn]); d = np.hypot(*(q - tc).T)
             w = np.minimum(w, .3 + .7 * np.clip((d - KM(tr) * .5) / (KM(tr) * .6), 0, 1))
-        p = [tuple(v) for v in q + (pm - q) * w[:, None]]
+        p = [tuple(v) for v in chaikin(q + (pm - q) * w[:, None], 2)]
         mid = LineString(p).interpolate(0.5, normalized=True)
         rk.append(dict(name=name, p=p, z=zone_of((mid.x, mid.y)), dist=Point(C).distance(mid)))
     count = {}
@@ -179,15 +184,17 @@ def build():
         is_kol = g.buffer(2).contains(kol)
         if is_kol:   # route through Kolgrin
             axis = LineString(catmull([axis.coords[0], tuple(M["towns"]["Kolgrin"]), axis.coords[-1]], per=3))
-        p = meander(list(axis.coords), 1.4, 14, 500 + j, taper=3)
-        roads.append(dict(id="R410" if False else ("R440" if is_kol else ""), cls="R" if is_kol else "r",
-                          name="Kolgrin island road" if is_kol else "Island road", p=p))
+        p = [tuple(v) for v in chaikin(LineString(axis.coords).simplify(2.5).coords, 4)]
+        if not is_kol and g.area < 5000: continue
+        roads.append(dict(id="R440" if is_kol else "", cls="R" if is_kol else "r",
+                          name="Kolgrin island road" if is_kol else "Island road", p=p, **({} if is_kol else {"k": 3.2})))
     ferries = make_ferries(M, S, main, isl)
     roads += make_ferries.extra
 
     # regional road mesh (unnumbered)
     urban = unary_union([Point(M["towns"][n]).buffer(KM(r) * .75) for n, r in TOWN_R.items()])
     roads += mesh(M, main, urban, roads)
+    roads = prune_dangling(roads, urban)
 
     # water report and clipping for minor roads
     for r in roads:
@@ -235,7 +242,7 @@ def make_ferries(M, S, main, isl):
         if b is not None and name.startswith("Kolgrin"):   # sail from Kolgrin's shore, with a short road to the quay
             g = min(isl, key=lambda g: g.distance(Point(a)))
             q = nearest_points(g.exterior, Point(b))[0]
-            extra.append(dict(id="", cls="r", name="Ferry road", p=[list(a), [q.x, q.y]]))
+            extra.append(dict(id="", cls="r", name="Ferry road", p=[list(a), [q.x, q.y]], k=3.2))
             a = (q.x, q.y)
         if b is None:   # nearest big island
             g = max([g for g in isl if g.distance(Point(a)) < 400], key=lambda g: g.area / (1 + g.distance(Point(a))))
@@ -265,7 +272,7 @@ def mesh(M, main, urban, roads):
     for _ in range(20000):
         q = (rng.uniform(b[0], b[2]), rng.uniform(b[1], b[3]))
         if not pc.contains(Point(q)) or pu.contains(Point(q)): continue
-        if all(math.hypot(q[0] - p[0], q[1] - p[1]) > 40 for p in pts): pts.append(q)
+        if all(math.hypot(q[0] - p[0], q[1] - p[1]) > 58 for p in pts): pts.append(q)
     pts += [tuple(M["towns"][n]) for n in TOWN_R if n != "Kolgrin"]
     P = np.array(pts); tri = Delaunay(P)
     edges = set()
@@ -282,11 +289,34 @@ def mesh(M, main, urban, roads):
         L = LineString([a, c])
         if L.length > 120 or not main.buffer(-1).contains(L): continue
         if L.intersection(bigu).length > 0.45 * L.length: continue   # don't double a big road
-        p = meander(catmull([tuple(a), tuple(m + rng.normal(0, 6, 2)), tuple(c)], per=2), 2.0, 22, 900 + k, taper=2)
-        L2 = LineString(p).difference(urban.buffer(-3))
-        for g in getattr(L2, "geoms", [L2]):
-            if g.length > 6: out.append(dict(id="", cls="r", name="Regional road", p=list(g.coords)))
+        p = meander(catmull([tuple(a), tuple(m + rng.normal(0, 3, 2)), tuple(c)], per=2), 1.2, 60, 900 + k, taper=4)
+        L2 = LineString(p).difference(urban.buffer(-1))
+        geoms = [g for g in getattr(L2, "geoms", [L2]) if g.geom_type == "LineString"]
+        if not geoms: continue
+        g = max(geoms, key=lambda g: g.length)      # one piece only: no stubs
+        if g.length > 15: out.append(dict(id="", cls="r", name="Regional road", p=list(g.coords), k=3.2))
     return out
+
+
+def prune_dangling(roads, urban):
+    """Drop country roads that end in the middle of nowhere (both ends must meet another road or a town)."""
+    from shapely import STRtree
+    for _ in range(4):
+        lines = [LineString(r["p"]) for r in roads]
+        tree = STRtree(lines)
+        keep = []
+        for i, r in enumerate(roads):
+            if r["cls"] != "r" or r["name"] != "Regional road": keep.append(r); continue
+            ok = True
+            for e in (r["p"][0], r["p"][-1]):
+                pe = Point(e)
+                if urban.buffer(1).contains(pe): continue
+                near = [k for k in tree.query(pe.buffer(1.2)) if k != i and lines[k].distance(pe) < 1.2]
+                if not near: ok = False; break
+            if ok: keep.append(r)
+        if len(keep) == len(roads): break
+        roads = keep
+    return roads
 
 
 def town_name(M, x, y, mind=0):

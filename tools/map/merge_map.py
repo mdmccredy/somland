@@ -6,6 +6,7 @@ Output: src/build/ (data.js, app.js and the unchanged template files)
 import json, re, shutil, sys
 from pathlib import Path
 import numpy as np
+from shapely.geometry import LineString
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from somgeo import ROOT, load_M
 
@@ -45,6 +46,17 @@ def patch_app(a):
     assert old in a; a = a.replace(old, new, 1)
     i = a.index(new); end = "${shield(c,t)}</g>`,'roads'));"; j = a.index(end, i)
     a = a[:j] + "${SS?'</i>':''}${shield(c,t)}</g>`,'roads')});" + a[j + len(end):]
+    # 1b. per-road zoom for minor roads (r.k), default 1.35 as before
+    o1 = "M.roads.filter(r=>r.c===c).forEach(r=>g+=`<g ${c==='s'?'data-k=\"1.35\"':''}>"
+    assert o1 in a, "road k"
+    a = a.replace(o1, "M.roads.filter(r=>r.c===c).forEach(r=>g+=`<g ${c==='s'?`data-k=\"${r.k||1.35}\"`:''}>")
+    # 1c. dark mode for streets and minor roads (the shared style only had light colours)
+    dark = ("#map .rw-s,#map .rw-cl,#map .rs{stroke:#5d5c63!important;stroke-opacity:1!important}"
+            "#map .rw-sc,#map .rsc,#map .rw-ac{stroke:#26262a!important}#map .rw-a{stroke:#74727a!important}"
+            "#map .rw-tx{stroke:#4a4a50!important}")
+    css = (":root[data-theme=dark] " + dark.replace(",#map", ",:root[data-theme=dark] #map").replace("}#map", "}:root[data-theme=dark] #map") +
+           "@media (prefers-color-scheme: dark){" + dark.replace("#map", ":root:not([data-theme=light]) #map") + "}")
+    a = "document.head.insertAdjacentHTML('beforeend',`<style id=\"dark-roads\">" + css + "</style>`);\n" + a
     # 2. exits: zoom and wording from meta
     o2 = "M.exits.filter(e=>!e.sys).forEach(e=>add(e.p[0],e.p[1],5,"
     assert o2 in a; a = a.replace(o2, "M.exits.filter(e=>!e.sys).forEach(e=>add(e.p[0],e.p[1],(M.meta||{}).exitK||5,")
@@ -65,7 +77,7 @@ def main():
     Cy = json.loads((RO / "cities.json").read_text())
     A = json.loads((RO / "city.json").read_text())
     M["roads"] = [dict(c=CLS[r["cls"]], n=r["id"], d=(f'{r["name"]} · {r["km"]:.0f} km · draft' if r["id"] else ""),
-                       p=[r1(p) for p in r["p"]]) for r in N["roads"]]
+                       p=[r1(p) for p in LineString(r["p"]).simplify(.06).coords], **({"k": r["k"]} if r.get("k") else {})) for r in N["roads"]]
     M["shields"] = [[s[0], s[1], r1(s[2]), s[3]] for s in N["shields"]]
     M["exits"] = [dict(n=e["n"], hwy=e["hwy"], to=e["to"], p=r1(e["p"]), sys=e["sys"]) for e in N["exits"]]
     # streets in ~30-unit tiles
