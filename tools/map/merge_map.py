@@ -101,11 +101,31 @@ def main():
                                        cmp="", area=None, rank=3, side=-1)
     c = M["towns"]["Mayerbvin"]
     M["nbhd"] = [["Old Town", "Mayerbvin", c[0], c[1] + 2.5, 1, ""]]
+    # EN / SM language switch (Aurora rule 12/28/2026). Only locked Kvenic words from the
+    # World Bible (sign words, country names, native names); everything else stays English.
+    M["meta"]["lang"] = "SM"
+    M["names_li"] = {
+        "Kingdom of Somland": "Küningrik Somlande", "Somland": "Somlande",
+        "Germany": "Düütsland", "Netherlands": "Nedderland", "Denmark": "Danmark", "Belgium": "Belgien",
+        "France": "Frankrik", "Norway": "Norvegen", "Sweden": "Sveden", "Poland": "Polen",
+        "Mayerbvin Airport": "Flüghavn Mayerbvin", "Airport": "Flüghavn", "Airport City": "Flüghavnstad",
+        "Motorway": "Autobaon", "Exit": "Utgang", "Departures": "Afflüg", "Arrivals": "Ankaomst",
+        "Car Rental": "Leenvagens", "Taxis": "Taksis", "Trains": "Tügen", "Bus Station": "Busstaosjon",
+        "Food": "Eten", "Shops": "Butiken", "Restrooms": "Toileten", "Gas station": "Tankstell",
+    }
     M["meta"].update(shields=SHIELDS, exitLabel="Exit on", exitK=7, ferryOp="Car ferry, operator not decided")
     (OUT / "data.js").write_text("const M=" + json.dumps(M, ensure_ascii=False, separators=(",", ":")) + ";")
     (OUT / "app.js").write_text(patch_app((LIVE / "app.js").read_text()))
-    for f in ("index.html", "labels.js", "places.js", "style.css"):
+    for f in ("labels.js", "places.js", "style.css"):
         shutil.copy(LIVE / f, OUT / f)
+    # Somland's flag on the SM side of the language switch (same way as the Maoria Map)
+    flag = ("#langsw [data-l=li] .fl{background:url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 3' preserveAspectRatio='none'%3E"
+            "%3Cpath fill='%231D9300' d='M0 0h5v1H0z'/%3E%3Cpath fill='%23fff' d='M0 1h5v1H0z'/%3E%3Cpath fill='%230045AC' d='M0 2h5v1H0z'/%3E%3C/svg%3E\") center/cover}"
+            "#langsw [data-l=li] .fl svg{display:none}")
+    html = (LIVE / "index.html").read_text()
+    if "#langsw [data-l=li]" not in html:
+        html = html.replace("</head>", f"<style>{flag}</style></head>", 1)
+    (OUT / "index.html").write_text(html)
     print("data.js", round((OUT / "data.js").stat().st_size / 1e6, 2), "MB;", len(M["roads"]), "roads,", len(M["exits"]), "exits,",
           len(M["street_tiles"]), "tiles")
 
