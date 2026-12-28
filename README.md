@@ -19,3 +19,11 @@ python3 tools/map/check_map.py
 Canon lives in the Somland World Bible. Changes are logged in the Somland Update Log.
 
 Real-world map data: Natural Earth (public domain).
+
+## Draft roads and Mayerbvin (12/28/2026, not canon)
+
+- `tools/map/roads_def.py`: route definitions (A = Autobaon motorway, Rx/Rn = Riksveg).
+- `tools/map/build_roads.py`: smooths routes, finds exits, interchanges and shields -> `src/roads/roads.json`.
+- `tools/map/build_city.py`: Mayerbvin streets and MBV airport -> `src/roads/city.json`.
+- `tools/map/merge_map.py`: merges both into the live Aurora-template map -> `src/build/`, copied to `map_live/`.
+Run in that order. The live map is the Somland Map artifact; `src/live/` holds the copy it was built from.
