@@ -42,27 +42,32 @@ MOTORWAYS = [
         (15882, 20226),   # one long straight across open farmland
         (15896, 20190),   # end at Golbirg's south-west edge; the town road takes over
     ]),
-    dict(id="A2", name="Mayerbvin – Solbirg – Contein – Germany (Emden)", R=45, start=("A10", (15775, 20578)), pis=[
-        (15846, 20610),   # leave the ring east, then swing south-east
-        (15938, 20796),   # cross the sound where it is narrow, west of the inlet
-        (15996, 21000),   # settle onto the eastern plain
-        (15994, 21400),   # long straight south, about 4 km west of Solbirg (coast town)
-        (15905, 21640),   # bend south-west to pass Contein on its west side
-        (15866, 21772),
-        (15962, 21932),   # turn south-east down the middle of the neck
-        (16052, 22068),   # border crossing
-        (16121, 22118),   # join Germany's A31 at its north end near Emden
-    ]),
-    dict(id="A3", name="Mayerbvin – Halnstrein – Kvinstulen – Netherlands (Groningen)", R=50, start=("A10", (15725, 20616)), pis=[
+    # A2 is the spine, like Denmark's E45 through Jutland: the one big road from the capital
+    # to Germany, crossing the sound and running down the middle of the country.
+    dict(id="A2", name="Mayerbvin – Halnstrein – Kvinstulen – Contein – Germany (Emden)", R=55, start=("A10", (15725, 20616)), pis=[
         (15728, 20690),   # straight south out of the ring
         (15786, 20858),   # pass Halnstrein on its east side, clear of the bay
         (15790, 20934),   # cross the sound on a short bridge
         (15776, 21080),   # pass Kvinstulen on its east edge
-        (15745, 21480),   # the spine of the country: one long straight south
-        (15722, 21860),
-        (15800, 22058),   # angle to the narrowest point of the Jonsvin
-        (15806, 22100),   # Jonsvin bridge, about 2 km
+        (15806, 21300),   # south through open farmland
+        (15852, 21560),
+        (15866, 21700),   # pass Contein on its west side
+        (15962, 21932),   # down the middle of the land neck
+        (16052, 22068),   # border crossing
+        (16121, 22118),   # join Germany's A31 at its north end near Emden
+    ]),
+    # A3 branches off the spine for the Netherlands, like the E39 leaving the E45 for Hirtshals.
+    dict(id="A3", name="A2 – Jonsvin bridge – Netherlands (Groningen)", R=60, start=("A2", (15800, 21270)), pis=[
+        (15742, 21480),   # leave the spine south-west straight away, so the two roads spread apart
+        (15714, 21800),   # down the western side of the southern farmland
+        (15744, 22050),   # to the Jonsvin shore
+        (15754, 22102),   # Jonsvin bridge, about 4 km
         (15828, 22250),   # on to Groningen
+    ]),
+    # A21 is Solbirg's branch, like the E20 running from the E45 out to Esbjerg on the coast.
+    dict(id="A21", name="A2 – Solbirg", R=45, start=("A2", (15806, 21330)), pis=[
+        (15900, 21352),   # east across the plain
+        (15992, 21392),   # end at Solbirg's west edge
     ]),
     dict(id="A4", name="Mayerbvin – Airport – Nalmerein – Heinlein – Malkür", R=55, start=("A10", (15662, 20576)), airport=True, pis=[
         (15598, 20770),   # south from the airport, a few km inland of the bay
@@ -73,15 +78,12 @@ MOTORWAYS = [
         (15074, 21966),   # down to Malkür
         (15052, 21996),
     ]),
-    dict(id="A31", name="Malkür – Mirenbirg – Contein", R=70, start=("A4", (15075, 21958)), end=("A2", (15866, 21772)), pis=[
+    dict(id="A31", name="Malkür – Mirenbirg – A3", R=70, start=("A4", (15075, 21958)), end=("A3", (15716, 21830)), pis=[
         (15300, 21928),   # run east about 8 km inland of the south coast
-        (15560, 21950),   # pass just north of Mirenbirg
-        (15740, 21900),   # cross the A3
+        (15520, 21950),   # pass just north of Mirenbirg
     ]),
-    dict(id="A32", name="Nalmerein – Kvinstulen – Solbirg", R=40, start=("A4", (15556, 21096)), end=("A2", (15995, 21280)), pis=[
-        (15700, 21120),   # east from Nalmerein, south of the sound's end
-        (15870, 21150),   # cross the A3 just south of Kvinstulen
-        (15930, 21272),   # turn east to meet the A2 square-on near Solbirg
+    dict(id="A32", name="Nalmerein – Kvinstulen", R=40, start=("A4", (15556, 21096)), end=("A2", (15780, 21112)), pis=[
+        (15680, 21122),   # east from Nalmerein, south of the sound's end, to the spine at Kvinstulen
     ]),
     dict(id="A41", name="Maiuld spur", R=30, start=("A4", (15298, 21402)), pis=[
         (15200, 21374),   # west below the bay
