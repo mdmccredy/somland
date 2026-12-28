@@ -19,7 +19,7 @@ from somgeo import *
 from build_roads import catmull, airport_geom
 import roads_def as RD
 import realshape, os
-STYLE = os.environ.get('ROADSTYLE', 'flow')   # Max chose smooth flowing lines (12/28/2026)
+STYLE = os.environ.get('ROADSTYLE', 'fillet_real')   # Max chose the left option: straights, curves and real-road bends (12/28/2026)
 
 OUT = ROOT / "src" / "roads"
 U = 7.66
