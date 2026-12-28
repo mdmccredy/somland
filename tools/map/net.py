@@ -25,35 +25,104 @@ rng = np.random.default_rng(7)
 C = RD.MAY
 
 # ---------------------------------------------------------------- definitions
-# Motorways (Autobaon). Control points; the builder smooths them and adds a gentle meander.
+# Motorways (Autobaon), drawn by hand like a highway engineer would: long straights
+# (tangents) joined by circular curves of radius R, through deliberately chosen points.
+# Child roads start or end exactly on the road they join. Why each point is where it is
+# is written next to it.
 MOTORWAYS = [
-    dict(id="A10", name="Mayerbvin Ring", ring=True,
-         pts=[(15716, 20508), (15746, 20510), (15764, 20520), (15772, 20546), (15776, 20574), (15770, 20596),
-              (15750, 20612), (15722, 20618), (15694, 20616), (15674, 20604), (15664, 20584), (15662, 20556),
-              (15668, 20530), (15688, 20514)]),
-    dict(id="A1", name="Mayerbvin – Golbirg",
-         pts=[(15722, 20510), (15734, 20455), (15765, 20392), (15812, 20322), (15855, 20255), (15880, 20208), (15893, 20186)]),
-    dict(id="A2", name="Mayerbvin – Solbirg – Contein – Germany (Emden)",
-         pts=[(15773, 20578), (15822, 20612), (15872, 20660), (15910, 20730), (15928, 20795), (15950, 20880),
-              (15978, 21000), (15996, 21130), (15998, 21260), (15992, 21360), (15972, 21480), (15938, 21600),
-              (15918, 21700), (15935, 21815), (15985, 21935), (16035, 22040), (16070, 22100), (16100, 22116), (16121, 22118)]),
-    dict(id="A3", name="Mayerbvin – Halnstrein – Kvinstulen – Netherlands (Groningen)",
-         pts=[(15724, 20619), (15730, 20685), (15748, 20760), (15772, 20830), (15790, 20895), (15784, 20980),
-              (15772, 21060), (15762, 21180), (15744, 21330), (15722, 21500), (15708, 21680), (15712, 21840),
-              (15730, 21960), (15752, 22050), (15766, 22120), (15786, 22190), (15812, 22242)]),
-    dict(id="A4", name="Mayerbvin – Airport – Nalmerein – Heinlein – Malkür", pts="airport"),
-    dict(id="A31", name="Malkür – Mirenbirg – Contein",
-         pts=[(15066, 21962), (15160, 21946), (15290, 21948), (15420, 21958), (15500, 21958), (15600, 21940),
-              (15712, 21905), (15800, 21858), (15876, 21800), (15926, 21760)]),
-    dict(id="A32", name="Nalmerein – Kvinstulen – Solbirg",
-         pts=[(15562, 21100), (15610, 21118), (15680, 21118), (15766, 21110), (15840, 21160), (15910, 21240),
-              (15960, 21300), (15995, 21330)]),
-    dict(id="A41", name="Maiuld spur",
-         pts=[(15262, 21398), (15222, 21388), (15172, 21340), (15150, 21262), (15158, 21180)]),
+    dict(id="A10", name="Mayerbvin Ring", ring=True, R=30, pis=[
+        (15672, 20506),   # NW corner: about 6.5 km out, just past the 19th-century districts
+        (15772, 20516),   # NE corner
+        (15778, 20618),   # SE corner
+        (15660, 20612),   # SW corner; west side stays east of the airport
+    ]),
+    dict(id="A1", name="Mayerbvin – Golbirg", R=45, start=("A10", (15722, 20511)), pis=[
+        (15726, 20462),   # leave the ring heading straight north
+        (15882, 20226),   # one long straight across open farmland
+        (15896, 20190),   # end at Golbirg's south-west edge; the town road takes over
+    ]),
+    dict(id="A2", name="Mayerbvin – Solbirg – Contein – Germany (Emden)", R=45, start=("A10", (15775, 20578)), pis=[
+        (15846, 20610),   # leave the ring east, then swing south-east
+        (15938, 20796),   # cross the sound where it is narrow, west of the inlet
+        (15996, 21000),   # settle onto the eastern plain
+        (15994, 21400),   # long straight south, about 4 km west of Solbirg (coast town)
+        (15905, 21640),   # bend south-west to pass Contein on its west side
+        (15866, 21772),
+        (15962, 21932),   # turn south-east down the middle of the neck
+        (16052, 22068),   # border crossing
+        (16121, 22118),   # join Germany's A31 at its north end near Emden
+    ]),
+    dict(id="A3", name="Mayerbvin – Halnstrein – Kvinstulen – Netherlands (Groningen)", R=50, start=("A10", (15725, 20616)), pis=[
+        (15728, 20690),   # straight south out of the ring
+        (15786, 20858),   # pass Halnstrein on its east side, clear of the bay
+        (15790, 20934),   # cross the sound on a short bridge
+        (15776, 21080),   # pass Kvinstulen on its east edge
+        (15745, 21480),   # the spine of the country: one long straight south
+        (15722, 21860),
+        (15800, 22058),   # angle to the narrowest point of the Jonsvin
+        (15806, 22100),   # Jonsvin bridge, about 2 km
+        (15828, 22250),   # on to Groningen
+    ]),
+    dict(id="A4", name="Mayerbvin – Airport – Nalmerein – Heinlein – Malkür", R=55, start=("A10", (15662, 20576)), airport=True, pis=[
+        (15598, 20770),   # south from the airport, a few km inland of the bay
+        (15580, 20960),
+        (15554, 21094),   # skirt Nalmerein's east edge
+        (15190, 21530),   # one long diagonal south-west, below the Maiuld bay
+        (15150, 21740),   # pass Heinlein on its east side
+        (15074, 21966),   # down to Malkür
+        (15052, 21996),
+    ]),
+    dict(id="A31", name="Malkür – Mirenbirg – Contein", R=70, start=("A4", (15075, 21958)), end=("A2", (15866, 21772)), pis=[
+        (15300, 21928),   # run east about 8 km inland of the south coast
+        (15560, 21950),   # pass just north of Mirenbirg
+        (15740, 21900),   # cross the A3
+    ]),
+    dict(id="A32", name="Nalmerein – Kvinstulen – Solbirg", R=40, start=("A4", (15556, 21096)), end=("A2", (15995, 21280)), pis=[
+        (15700, 21120),   # east from Nalmerein, south of the sound's end
+        (15870, 21150),   # cross the A3 just south of Kvinstulen
+        (15930, 21272),   # turn east to meet the A2 square-on near Solbirg
+    ]),
+    dict(id="A41", name="Maiuld spur", R=30, start=("A4", (15298, 21402)), pis=[
+        (15200, 21374),   # west below the bay
+        (15140, 21300),   # north along the bay's west shore, on land
+        (15152, 21190),   # into Maiuld
+    ]),
 ]
-A4_TAIL = [(15598, 20700), (15588, 20820), (15576, 20940), (15570, 21040), (15556, 21130), (15520, 21205),
-           (15460, 21262), (15400, 21292), (15334, 21318), (15250, 21412), (15184, 21510), (15158, 21600), (15134, 21720),
-           (15106, 21850), (15078, 21950), (15050, 21998)]
+
+
+def fillet_polyline(P, R, closed=False, step=2.0):
+    """Tangents joined by circular arcs of radius R at each turning point (horizontal alignment)."""
+    P = [np.array(p, float) for p in P]
+    n = len(P)
+    idx = range(n) if closed else range(1, n - 1)
+    pts = [] if closed else [P[0]]
+    for k in idx:
+        a, b, c = P[(k - 1) % n], P[k], P[(k + 1) % n]
+        u = (a - b) / np.linalg.norm(a - b); v = (c - b) / np.linalg.norm(c - b)
+        ang = math.acos(np.clip(u @ v, -1, 1))          # interior angle
+        turn = math.pi - ang
+        if turn < 1e-3: pts.append(b); continue
+        T = R * math.tan(turn / 2)
+        T = min(T, .45 * np.linalg.norm(a - b), .45 * np.linalg.norm(c - b))
+        r = T / math.tan(turn / 2)
+        t1 = b + u * T; t2 = b + v * T
+        bis = (u + v) / np.linalg.norm(u + v); cen = b + bis * (r / math.sin(ang / 2))
+        a1 = math.atan2(*(t1 - cen)[::-1]); a2 = math.atan2(*(t2 - cen)[::-1])
+        da = (a2 - a1 + math.pi) % (2 * math.pi) - math.pi
+        m = max(2, int(abs(da) * r / step))
+        for t in np.linspace(0, 1, m):
+            q = a1 + da * t; pts.append(cen + r * np.array([math.cos(q), math.sin(q)]))
+    if closed: pts.append(pts[0])
+    else: pts.append(P[-1])
+    out = pts
+    return [tuple(map(float, q)) for q in out]
+
+
+def on_road(roads, rid, pt):
+    L = LineString(next(r["p"] for r in roads if r["id"] == rid))
+    q = L.interpolate(L.project(Point(pt)))
+    return (q.x, q.y)
+
 
 # Riksveg main roads, centre to centre. Numbers are given later by zone.
 RIKSVEG = [
@@ -140,15 +209,19 @@ def build():
     if amw[0][1] > amw[-1][1]: amw = amw[::-1]
     roads = []
 
-    # motorways
-    for i, m in enumerate(MOTORWAYS):
-        if m["pts"] == "airport":
-            head = [(15664, 20566), (15650, 20578)] + amw
-            p = head + catmull([amw[-1]] + A4_TAIL)[1:]
-            p = meander(catmull(p[::3] + [p[-1]], per=4), 1.0, 120, 100 + i, taper=25)
+    # motorways (hand-drawn alignments)
+    for m in MOTORWAYS:
+        pis = list(m["pis"])
+        if m.get("ring"):
+            p = fillet_polyline(pis, m["R"], closed=True)
         else:
-            p = catmull(m["pts"], closed=m.get("ring", False), per=4)
-            if not m.get("ring"): p = meander(p, 1.0, 120, 100 + i, taper=20)
+            start = on_road(roads, *m["start"]) if "start" in m else None
+            end = on_road(roads, *m["end"]) if "end" in m else None
+            if m.get("airport"):
+                head = [start] + [tuple(q) for q in amw]
+                p = head + fillet_polyline([amw[-1]] + pis, m["R"])[1:]
+            else:
+                p = fillet_polyline(([start] if start else []) + pis + ([end] if end else []), m["R"])
         roads.append(dict(id=m["id"], cls="A", name=m["name"], p=p, ring=bool(m.get("ring"))))
 
     # riksveg, numbered by zone then by distance from Mayerbvin
