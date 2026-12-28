@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from somgeo import *
 from build_roads import catmull, airport_geom
 import roads_def as RD
+import realshape
 
 OUT = ROOT / "src" / "roads"
 U = 7.66
@@ -116,6 +117,36 @@ def fillet_polyline(P, R, closed=False, step=2.0):
     else: pts.append(P[-1])
     out = pts
     return [tuple(map(float, q)) for q in out]
+
+
+def realize(p, keys, kind, seed, land):
+    """Lay the bends of real roads onto the designed route between its chosen points."""
+    from shapely import contains_xy
+    L = LineString(p)
+    ss = sorted(set([0.0, L.length] + [L.project(Point(k)) for k in keys]))
+    P0 = np.array(p)
+    on0 = contains_xy(land.buffer(.3), P0[:, 0], P0[:, 1])
+    def avoid(Q):
+        on = contains_xy(land.buffer(.3), Q[:, 0], Q[:, 1])
+        return int(np.sum(~on))      # points pushed into the sea
+    # resample densely so the borrowed bends have room
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(P0, axis=0).T))]
+    t = np.arange(0, d[-1], 1.0); t = np.r_[t, d[-1]]
+    P = np.c_[np.interp(t, d, P0[:, 0]), np.interp(t, d, P0[:, 1])]
+    def avoid2(Q):
+        on = contains_xy(land.buffer(.3), Q[:, 0], Q[:, 1])
+        base = contains_xy(land.buffer(.3), *(P[np.searchsorted(t, 0):][:0].T)) if False else None
+        return int(np.sum(~on))
+    newp, src = realshape.apply(P, ss, kind, seed, avoid=None)
+    # keep the designed bridges: only count points that left land where the design was on land
+    Q = np.array(newp)
+    onP = contains_xy(land.buffer(.3), P[:, 0], P[:, 1]); onQ = contains_xy(land.buffer(.3), Q[:, 0], Q[:, 1])
+    if np.sum(onP & ~onQ) > 3:      # try again, scoring pieces by how much they push into the sea
+        def av(Qm, _P=P):
+            return int(np.sum(~contains_xy(land.buffer(.3), Qm[:, 0], Qm[:, 1])))
+        newp, src = realshape.apply(P, ss, kind, seed + 1, avoid=av)
+    newp = [tuple(q) for q in chaikin(np.array(newp), 1)]
+    return newp, src
 
 
 def on_road(roads, rid, pt):
@@ -222,7 +253,11 @@ def build():
                 p = head + fillet_polyline([amw[-1]] + pis, m["R"])[1:]
             else:
                 p = fillet_polyline(([start] if start else []) + pis + ([end] if end else []), m["R"])
-        roads.append(dict(id=m["id"], cls="A", name=m["name"], p=p, ring=bool(m.get("ring"))))
+        src = []
+        if not m.get("ring"):
+            keys = ([amw[-1]] if m.get("airport") else ([start] if start else [])) + pis + ([end] if end else [])
+            p, src = realize(p, keys, "A", sum(map(ord, m["id"])) * 7, land)
+        roads.append(dict(id=m["id"], cls="A", name=m["name"], p=p, ring=bool(m.get("ring")), like=src))
 
     # riksveg, numbered by zone then by distance from Mayerbvin
     rk = []
@@ -234,12 +269,13 @@ def build():
             tc = np.array(M["towns"][tn]); d = np.hypot(*(q - tc).T)
             w = np.minimum(w, .3 + .7 * np.clip((d - KM(tr) * .5) / (KM(tr) * .6), 0, 1))
         p = [tuple(v) for v in chaikin(q + (pm - q) * w[:, None], 2)]
+        p, src = realize(p, resolve(M, pts), "R", 300 + i, land)
         mid = LineString(p).interpolate(0.5, normalized=True)
-        rk.append(dict(name=name, p=p, z=zone_of((mid.x, mid.y)), dist=Point(C).distance(mid)))
+        rk.append(dict(like=src, name=name, p=p, z=zone_of((mid.x, mid.y)), dist=Point(C).distance(mid)))
     count = {}
     for r in sorted(rk, key=lambda r: (r["z"], r["dist"])):
         count[r["z"]] = count.get(r["z"], 0) + 1
-        roads.append(dict(id=f'R{r["z"]}{count[r["z"]]}0', cls="R", name=r["name"], p=r["p"]))
+        roads.append(dict(id=f'R{r["z"]}{count[r["z"]]}0', cls="R", name=r["name"], p=r["p"], like=r["like"]))
 
     # islands: one road along each larger island, plus a ferry to the mainland
     ferries = []
