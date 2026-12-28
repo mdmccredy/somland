@@ -27,3 +27,9 @@ Real-world map data: Natural Earth (public domain).
 - `tools/map/build_city.py`: Mayerbvin streets and MBV airport -> `src/roads/city.json`.
 - `tools/map/merge_map.py`: merges both into the live Aurora-template map -> `src/build/`, copied to `map_live/`.
 Run in that order. The live map is the Somland Map artifact; `src/live/` holds the copy it was built from.
+
+## Road network v2 and town streets (12/28/2026, not canon)
+
+Run in order: `tools/map/net.py` (motorways, Riksveg, country roads, islands, ferries, exits, shields -> src/roads/net.json),
+`tools/map/cities.py` (tensor-field streets for every town, parks, woods, built-up areas -> src/roads/cities.json; needs numba),
+`tools/map/merge_map.py` (writes src/build/, copied to map_live/). Previews: preview_net.py, preview_city.py.
